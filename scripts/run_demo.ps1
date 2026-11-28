@@ -17,7 +17,7 @@ if ($args.Count -eq 0) {
         $picker.InitialDirectory = Join-Path $root 'examples'
         $picker.RestoreDirectory = $true
         if ($picker.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { exit 0 }
-        $demoArgs = @('--open-result', $picker.FileName)
+        $demoArgs = @($picker.FileName)
     } finally {
         $picker.Dispose()
     }
@@ -75,4 +75,8 @@ Write-Host 'Checking CPU dependencies...'
 & $uv pip install --python $python --torch-backend cpu -r (Join-Path $root 'requirements.txt')
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $python (Join-Path $root 'demo.py') @demoArgs
-exit $LASTEXITCODE
+$status = $LASTEXITCODE
+if ($args.Count -eq 0 -and $status -eq 0 -and -not [Console]::IsInputRedirected) {
+    [void](Read-Host '按 Enter 键结束')
+}
+exit $status

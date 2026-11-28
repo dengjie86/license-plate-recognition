@@ -1,2 +1,90 @@
-# license-plate-recognition
-车牌识别项目，关注图像中的车牌定位与字符识别。
+# 多媒体技术实践 · 车牌识别
+
+输入一张车辆照片，YOLOv8n 定位一块车牌，HyperLPR3 预测四角，OpenCV 做透视校正，最后用微调过的 HyperLPR3 读出完整车号。项目面向普通七位蓝牌和新能源八位绿牌。最终方案在原测试组读对 **76/96**，在另行留出的测试组读对 **82/96**。
+
+[实验报告（Word）](docs/车牌识别实验报告.docx) · [项目展示（PowerPoint）](docs/车牌识别项目展示.pptx) · [实验结果与错例](docs/实验结果.md) · [逐图记录](results/) · [权重来源与校验值](models/README.md)
+
+![车牌识别示例：从车辆原图、定位框到两种裁片和输出号码](docs/screenshots/case_001.png)
+
+## 从一张图片开始
+
+在已获仓库访问权限的终端克隆代码，进入项目目录，激活已有的 Python 3.11 环境。实验使用 Windows 和 Miniforge 的 `cv311`；单图、视频文件和课程 A/B 实验均可在 CPU 上运行。
+
+```powershell
+git clone https://github.com/dengjie86/license-plate-recognition.git
+cd license-plate-recognition
+conda activate cv311
+python -c "import sys; print(sys.executable)"
+python -m pip install -r requirements.txt
+python prepare_models.py
+python recognize.py examples/case_001.jpg --ocr-weights models/hyperlpr3_ctc.onnx
+```
+
+示例图的标注和最终预测均为 **皖AC3H07**。命令输出 JSON，包括 `number`、车牌框 `box` 和置信度。把图片路径换成自己的车辆照片即可测试。仓库附带 3 张 CCPD 示例及[原始标注清单](examples/manifest.csv)。首次准备模型需要联网，之后可离线运行；已有权重也可以通过 `prepare_models.py --help` 中的本地参数导入。
+
+```powershell
+# 基础复现：用 HyperLPR3 的完整预训练流程识别一张图
+python basic_demo.py examples/case_001.jpg
+
+# 查看最终模型在原图、定位框和裁片上的结果
+python show_case.py examples/case_001.jpg --ocr-weights models/hyperlpr3_ctc.onnx --output runs/case.html
+
+# 课程 A/B：同一组图、同一组原始权重，记录识别结果和 CPU 耗时
+python course_compare.py examples/manifest.csv --output runs/demo_ab.csv
+```
+
+视频文件和摄像头可以使用同一套权重逐帧识别。每帧结果写为一行 UTF-8 JSON，`frame` 从 0 开始。
+
+```powershell
+python recognize_stream.py --video demo.mp4 --ocr-weights models/hyperlpr3_ctc.onnx --output runs/video.jsonl
+python recognize_stream.py --camera 0 --max-frames 100 --ocr-weights models/hyperlpr3_ctc.onnx --output runs/camera.jsonl
+```
+
+## 课程 A/B 与微调结果
+
+A 直接识别 YOLO 检测框；B 增加四角校正，在原裁片及校正裁片中按车牌格式和识别置信度选择输出。课程报告、展示 PPT 和截图对应这次 A/B 实验。随后的两个微调实验各自保留对照。所有准确率均按整牌完全匹配计算，漏检、空输出和单字符错误均计错。
+
+| 测试内容 | 数据 | 对照 | 改动后 |
+| --- | --- | ---: | ---: |
+| 课程 A/B，原裁片 → 校正与候选选择 | 原 96 张 | 51/96（53.13%） | 75/96（78.13%） |
+| 只微调 YOLO 检测器 | 原 96 张 | 75/96 | 73/96 |
+| 固定原检测器，微调 OCR 字符识别层 | 原 96 张 | 75/96 | **76/96（79.17%）** |
+| 同一组 OCR 权重 | 新留出 96 张 | 77/96 | **82/96（85.42%）** |
+
+两组各含 48 张蓝牌、48 张绿牌。新组的 24 张非皖牌中，原识别器读对 20 张，微调后为 19 张。历史 A/B 的单图 CPU 耗时中位数为 A 535.8 ms、B 461.1 ms，计时对应当次设备与运行条件。[A/B 的 96 条原始记录](results/course_ab.csv) · [OCR 逐图预测](results/ocr_comparison.csv)
+
+## 恢复完整测试集与训练
+
+从 [CCPD 官方数据页](https://github.com/detectRecog/CCPD) 获取 `CCPD2019.tar.xz` 和 `CCPD2020.zip`，放在仓库根目录。以下命令从压缩包恢复课程实验的同一批样本，清单保留来源和标注。
+
+```powershell
+python prepare_course_samples.py
+python course_compare.py "runs/课程实践/测试样本/manifest.csv" --output runs/course_ab.csv
+```
+
+两项微调均以训练集拟合参数、验证集选权重，整牌结果用留出的测试组计算。复现训练才需要下面的命令，最终 OCR 权重已随仓库提供。
+
+```powershell
+# 检测器：500 个训练车牌、5 轮；使用 CPU 时可加 --device cpu
+python prepare_finetune.py
+python finetune_detector.py train
+python finetune_detector.py compare
+
+# OCR：823 个训练车牌，只更新字符识别的末层投影
+python -m pip install --no-deps --target .local/ocr-tools onnx==1.17.0
+python prepare_ocr.py
+python finetune_ocr.py train
+python finetune_ocr.py compare
+```
+
+OCR 数据准备复用 `prepare_finetune.py` 生成的训练清单，可以跳过检测器训练。原识别器可通过省略 `--ocr-weights` 调用；固定检测权重的课程 A/B 一直使用原识别器。早期检测权重对比可依次运行 `python prepare_models.py --include-baseline` 和 `python evaluate.py --output runs/historic.csv`。
+
+## 代码入口
+
+| 文件 | 实现内容 |
+| --- | --- |
+| [recognize.py](recognize.py) | 图像解码、单车牌定位、裁剪、四角校正、字符识别及结果选择 |
+| [basic_demo.py](basic_demo.py) / [show_case.py](show_case.py) / [recognize_stream.py](recognize_stream.py) | 基础示例、可视化和视频输入 |
+| [course_compare.py](course_compare.py) / [prepare_course_samples.py](prepare_course_samples.py) | 同图同权重的配对计时、测试样本与标注恢复 |
+| [finetune_detector.py](finetune_detector.py) / [finetune_ocr.py](finetune_ocr.py) | 检测器与字符识别层的训练、验证、测试 |
+| [AGENTS.md](AGENTS.md) | 采样范围、识别参数、训练和验证细节 |

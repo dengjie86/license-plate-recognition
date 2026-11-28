@@ -1,0 +1,15 @@
+/.local/
+/models/*.pt
+/models/hyperlpr3_20230229.zip
+/课程成果/
+/CCPD2019.tar.xz
+/CCPD2020.zip
+/runs/
+__pycache__/
+*.py[cod]
+.venv/
+/.env
+/.env.*
+~$*
+/《多媒体技术实践》实验报告.docx
+/湘潭大学_多媒体技术实践_车牌识别课程导学.pptx

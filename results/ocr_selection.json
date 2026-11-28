@@ -1,0 +1,36 @@
+{
+  "epochs": [
+    {
+      "epoch": 0,
+      "validation": 42,
+      "other_validation": 15
+    },
+    {
+      "epoch": 1,
+      "validation": 44,
+      "other_validation": 16
+    },
+    {
+      "epoch": 3,
+      "validation": 45,
+      "other_validation": 16
+    },
+    {
+      "epoch": 6,
+      "validation": 45,
+      "other_validation": 15
+    },
+    {
+      "epoch": 12,
+      "validation": 46,
+      "other_validation": 15
+    }
+  ],
+  "selected_epoch": 3,
+  "seed": 20261123,
+  "training_plates": 823,
+  "trainable_parameters": 4928,
+  "changed_parameters": 4928,
+  "base_sha256": "8fb08b5db2adeccf43b05006bbbf409e4659d08d72e46a62631c00ff751eaeb3",
+  "sha256": "af53e519e1763b8714acd3a8d515739b1e1d56c7b63c433ecd7d315e28c6ea9e"
+}

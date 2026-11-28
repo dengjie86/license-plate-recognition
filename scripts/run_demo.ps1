@@ -65,9 +65,28 @@ $env:UV_PYTHON_INSTALL_DIR = Join-Path $runtime 'python'
 $env:UV_PYTHON_INSTALL_REGISTRY = '0'
 $env:UV_PYTHON_INSTALL_BIN = '0'
 $env:UV_CACHE_DIR = Join-Path $runtime 'cache'
-if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-    Write-Host 'Preparing Python 3.11 for this project...'
-    & $uv venv --managed-python --python 3.11.15 $venv
+$pythonVersion = '3.11.15'
+$envReady = $false
+if (Test-Path -LiteralPath $python -PathType Leaf) {
+    # A copied Windows venv may still start using the original project's Python.
+    $probe = @'
+import sys
+from pathlib import Path
+venv, runtimes = (Path(arg).resolve() for arg in sys.argv[1:3])
+valid = (Path(sys.prefix).resolve() == venv and
+         Path(sys.base_prefix).resolve().parent == runtimes and
+         sys.version.split()[0] == sys.argv[3])
+sys.exit(0 if valid else 1)
+'@
+    $envReady = & {
+        $ErrorActionPreference = 'Continue'
+        & $python -I -B -c $probe $venv $env:UV_PYTHON_INSTALL_DIR $pythonVersion 2>$null
+        $LASTEXITCODE -eq 0
+    }
+}
+if (-not $envReady) {
+    Write-Host '正在为当前项目路径准备 Python 运行环境...'
+    & $uv venv --managed-python --python $pythonVersion --allow-existing $venv
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 

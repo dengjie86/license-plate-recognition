@@ -2,7 +2,7 @@
 
 - 本机使用 Miniforge 的 `cv311` 环境。项目目录 `.local/packages` 提供 `ultralytics==8.3.179` 和 `hyperlpr3==0.1.3` 两个本地包；PyTorch、OpenCV 和 ONNX Runtime 使用该环境已有的版本。
 - 在 `cv311` 中运行 `python demo.py` 测试随仓示例，或运行 `python demo.py "图片路径"` 测试自己的照片。演示使用最终 OCR 权重，自动准备依赖的模型，在终端显示车号和框坐标，并将带框结果页保存到 `runs/demo/`。
-- Windows x64 机器可从 `run_demo.cmd` 启动。它在 `.local/demo/` 内准备 Python 3.11 和 CPU 依赖，然后调用同一份 `demo.py`。
+- Windows x64 的 `run_demo.cmd` 在无参数时先弹出选图窗口，选定后在 `.local/demo/` 内准备 Python 3.11 和 CPU 依赖，调用 `demo.py --open-result` 并打开结果页。传入图片路径可直接测试。
 - 单图识别实现在 `recognize.py`。YOLOv8n 在全图定位单块车牌，HyperLPR3 在候选区域内寻找四角，OpenCV 做透视变换，HyperLPR3 的 `PPRCNNRecognitionORT` 读取字符。角点不可靠时使用原始车牌框。
 - 检测输入尺寸为 416，置信度阈值为 0.25。在原框及两种边距的四角校正图上读号，优先选符合普通七位或新能源八位格式且识别置信度较高的结果。这些设置按验证样本的整牌正确数选择。
 - [CCPD 车牌检测权重](https://github.com/xl580/vehicle-recognition/releases/tag/v1.0.0) 中的 `plate_detector.pt` 对应 `models/ccpd_yolov8n.pt`。只有做对照实验时才需要把 [旧版检测权重](https://huggingface.co/Koushim/yolov8-license-plate-detection/tree/main) 的 `best.pt` 存为 `models/baseline.pt`。HyperLPR3 的 ONNX 模型在用户目录 `.hyperlpr3/20230229/onnx` 中。也可用 `python prepare_models.py` 单独获取并校验权重，离线导入参数见 `--help`。

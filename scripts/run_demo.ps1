@@ -1,4 +1,4 @@
-# Bootstrap the Windows x64 CPU demo in a project-local environment.
+﻿# Bootstrap the Windows x64 CPU demo in a project-local environment.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $runtime = Join-Path $root '.local\demo'
@@ -6,6 +6,22 @@ $uvVersion = '0.13.10'
 $uv = Join-Path $runtime "uv-$uvVersion.exe"
 $venv = Join-Path $runtime 'venv'
 $python = Join-Path $venv 'Scripts\python.exe'
+
+$demoArgs = $args
+if ($args.Count -eq 0) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $picker = New-Object System.Windows.Forms.OpenFileDialog
+    try {
+        $picker.Title = '选择要识别的车辆照片'
+        $picker.Filter = '车辆图片 (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp'
+        $picker.InitialDirectory = Join-Path $root 'examples'
+        $picker.RestoreDirectory = $true
+        if ($picker.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { exit 0 }
+        $demoArgs = @('--open-result', $picker.FileName)
+    } finally {
+        $picker.Dispose()
+    }
+}
 
 if (-not (Test-Path -LiteralPath $uv -PathType Leaf)) {
     Write-Host 'Downloading the Windows environment manager...'
@@ -58,5 +74,5 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
 Write-Host 'Checking CPU dependencies...'
 & $uv pip install --python $python --torch-backend cpu -r (Join-Path $root 'requirements.txt')
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-& $python (Join-Path $root 'demo.py') @args
+& $python (Join-Path $root 'demo.py') @demoArgs
 exit $LASTEXITCODE

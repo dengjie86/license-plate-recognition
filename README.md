@@ -8,32 +8,44 @@
 
 ## 从一张图片开始
 
-在已获仓库访问权限的终端克隆代码，进入项目目录，激活已有的 Python 3.11 环境。实验使用 Windows 和 Miniforge 的 `cv311`；单图、视频文件和课程 A/B 实验均可在 CPU 上运行。
+在项目目录中，用已装好依赖的 Python 3.11 环境运行下面的命令。
+
+```powershell
+python demo.py
+```
+
+这会用 CPU 识别随仓蓝牌示例，终端显示 **皖AC3H07** 和车牌框坐标。打开 `runs/demo/case_001.html` 可查看完整车辆照片、定位框、裁片和读号结果。测试自己的照片时，在命令后加上图片路径。
+
+```powershell
+python demo.py "D:\照片\车辆.jpg"
+```
+
+每张图片的结果页保存在 `runs/demo/<图片名>.html`。首次运行会自动下载缺失的模型，后续可离线测试。仓库附带 3 张示例，参考车号见[标注清单](examples/manifest.csv)。
+
+首次使用时，克隆仓库并安装依赖。本机使用 Miniforge 的 `cv311` 环境。
 
 ```powershell
 git clone https://github.com/dengjie86/license-plate-recognition.git
 cd license-plate-recognition
 conda activate cv311
-python -c "import sys; print(sys.executable)"
 python -m pip install -r requirements.txt
-python prepare_models.py
-python recognize.py examples/case_001.jpg --ocr-weights models/hyperlpr3_ctc.onnx
+python demo.py
 ```
 
-示例图的标注和最终预测均为 **皖AC3H07**。命令输出 JSON，包括 `number`、车牌框 `box` 和置信度。把图片路径换成自己的车辆照片即可测试。仓库附带 3 张 CCPD 示例及[原始标注清单](examples/manifest.csv)。首次准备模型需要联网，之后可离线运行；已有权重也可以通过 `prepare_models.py --help` 中的本地参数导入。
+### 其他课程测试
 
 ```powershell
 # 基础复现：用 HyperLPR3 的完整预训练流程识别一张图
 python basic_demo.py examples/case_001.jpg
 
-# 查看最终模型在原图、定位框和裁片上的结果
-python show_case.py examples/case_001.jpg --ocr-weights models/hyperlpr3_ctc.onnx --output runs/case.html
+# 获取最终模型的 JSON 输出，含号码、定位框和置信度
+python recognize.py examples/case_001.jpg --ocr-weights models/hyperlpr3_ctc.onnx
 
 # 课程 A/B：同一组图、同一组原始权重，记录识别结果和 CPU 耗时
 python course_compare.py examples/manifest.csv --output runs/demo_ab.csv
 ```
 
-视频文件和摄像头可以使用同一套权重逐帧识别。每帧结果写为一行 UTF-8 JSON，`frame` 从 0 开始。
+如果已在本地保存上游权重，可用 `python prepare_models.py --help` 查看离线导入参数。视频文件和摄像头也可使用同一套权重逐帧识别。每帧结果写为一行 UTF-8 JSON，`frame` 从 0 开始。
 
 ```powershell
 python recognize_stream.py --video demo.mp4 --ocr-weights models/hyperlpr3_ctc.onnx --output runs/video.jsonl
@@ -83,6 +95,7 @@ OCR 数据准备复用 `prepare_finetune.py` 生成的训练清单，可以跳�
 
 | 文件 | 实现内容 |
 | --- | --- |
+| [demo.py](demo.py) | 使用最终模型试跑示例或自己的照片，并保存带定位框的结果页 |
 | [recognize.py](recognize.py) | 图像解码、单车牌定位、裁剪、四角校正、字符识别及结果选择 |
 | [basic_demo.py](basic_demo.py) / [show_case.py](show_case.py) / [recognize_stream.py](recognize_stream.py) | 基础示例、可视化和视频输入 |
 | [course_compare.py](course_compare.py) / [prepare_course_samples.py](prepare_course_samples.py) | 同图同权重的配对计时、测试样本与标注恢复 |

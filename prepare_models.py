@@ -76,6 +76,22 @@ def install(path, data, expected):
         temp.unlink(missing_ok=True)
 
 
+def prepare_models(detector_source=None, hyperlpr_zip=None):
+    detector = MODELS / "ccpd_yolov8n.pt"
+    if not ready(detector, DETECTOR_SHA):
+        install(detector, fetch(detector_source, DETECTOR_URL, DETECTOR_SHA, 6481059), DETECTOR_SHA)
+    missing = [name for name, digest in ONNX_HASHES.items() if not ready(CACHE / name, digest)]
+    if missing:
+        package = hyperlpr_zip
+        if package is None and (MODELS / "hyperlpr3_20230229.zip").is_file():
+            package = MODELS / "hyperlpr3_20230229.zip"
+        data = fetch(package, HYPERLPR_URL, HYPERLPR_SHA, 12435868)
+        with ZipFile(BytesIO(data)) as archive:
+            for name in missing:
+                install(CACHE / name, archive.read("20230229/onnx/" + name), ONNX_HASHES[name])
+    return detector
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--detector", type=Path, help="Use a local upstream plate_detector.pt.")
@@ -83,18 +99,7 @@ def main():
     parser.add_argument("--include-baseline", action="store_true", help="Also prepare best.pt for evaluate.py.")
     parser.add_argument("--baseline", type=Path, help="Use a local upstream best.pt for evaluate.py.")
     args = parser.parse_args()
-    detector = MODELS / "ccpd_yolov8n.pt"
-    if not ready(detector, DETECTOR_SHA):
-        install(detector, fetch(args.detector, DETECTOR_URL, DETECTOR_SHA, 6481059), DETECTOR_SHA)
-    missing = [name for name, digest in ONNX_HASHES.items() if not ready(CACHE / name, digest)]
-    if missing:
-        package = args.hyperlpr_zip
-        if package is None and (MODELS / "hyperlpr3_20230229.zip").is_file():
-            package = MODELS / "hyperlpr3_20230229.zip"
-        data = fetch(package, HYPERLPR_URL, HYPERLPR_SHA, 12435868)
-        with ZipFile(BytesIO(data)) as archive:
-            for name in missing:
-                install(CACHE / name, archive.read("20230229/onnx/" + name), ONNX_HASHES[name])
+    detector = prepare_models(args.detector, args.hyperlpr_zip)
     if args.include_baseline or args.baseline is not None:
         baseline = MODELS / "baseline.pt"
         if not ready(baseline, BASELINE_SHA):

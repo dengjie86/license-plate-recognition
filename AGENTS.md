@@ -1,9 +1,10 @@
 # 车牌识别实验
 
 - 本机使用 Miniforge 的 `cv311` 环境。项目目录 `.local/packages` 提供 `ultralytics==8.3.179` 和 `hyperlpr3==0.1.3` 两个本地包；PyTorch、OpenCV 和 ONNX Runtime 使用该环境已有的版本。
-- 单图入口是 `recognize.py`。YOLOv8n 在全图定位单块车牌，HyperLPR3 在候选区域内寻找四角，OpenCV 做透视变换，HyperLPR3 的 `PPRCNNRecognitionORT` 读取字符。角点不可靠时使用原始车牌框。
+- 在 `cv311` 中运行 `python demo.py` 测试随仓示例，或运行 `python demo.py "图片路径"` 测试自己的照片。演示使用最终 OCR 权重，自动准备依赖的模型，在终端显示车号和框坐标，并将带框结果页保存到 `runs/demo/`。
+- 单图识别实现在 `recognize.py`。YOLOv8n 在全图定位单块车牌，HyperLPR3 在候选区域内寻找四角，OpenCV 做透视变换，HyperLPR3 的 `PPRCNNRecognitionORT` 读取字符。角点不可靠时使用原始车牌框。
 - 检测输入尺寸为 416，置信度阈值为 0.25。在原框及两种边距的四角校正图上读号，优先选符合普通七位或新能源八位格式且识别置信度较高的结果。这些设置按验证样本的整牌正确数选择。
-- 将 [CCPD 车牌检测权重](https://github.com/xl580/vehicle-recognition/releases/tag/v1.0.0) 中的 `plate_detector.pt` 存为 `models/ccpd_yolov8n.pt`。只有做对照实验时才需要把 [旧版检测权重](https://huggingface.co/Koushim/yolov8-license-plate-detection/tree/main) 的 `best.pt` 存为 `models/baseline.pt`。HyperLPR3 的 ONNX 模型在用户目录 `.hyperlpr3/20230229/onnx` 中；在运行示例前用 `python prepare_models.py` 获取并校验权重；离线文件的导入参数见 `--help`。
+- [CCPD 车牌检测权重](https://github.com/xl580/vehicle-recognition/releases/tag/v1.0.0) 中的 `plate_detector.pt` 对应 `models/ccpd_yolov8n.pt`。只有做对照实验时才需要把 [旧版检测权重](https://huggingface.co/Koushim/yolov8-license-plate-detection/tree/main) 的 `best.pt` 存为 `models/baseline.pt`。HyperLPR3 的 ONNX 模型在用户目录 `.hyperlpr3/20230229/onnx` 中。也可用 `python prepare_models.py` 单独获取并校验权重，离线导入参数见 `--help`。
 - 将 `CCPD2019.tar.xz` 和 `CCPD2020.zip` 放在项目根目录。`evaluate.py` 从压缩包抽取样本，按真实号码去重。CCPD2019 的抽样范围为归档顺序下的前 400 张 `ccpd_fn` 图片。CCPD2020 使用官方绿牌验证和测试目录。两个子集分别保留 24 张验证图、48 张测试图，首次抽测的 6 个号码单列。
 - 在项目目录运行 `& 'D:\Environment\Miniforge3\envs\cv311\python.exe' .\evaluate.py --output '.\runs\分步方案对照\逐图结果.csv'` 复核。整牌所有字符相同计为正确，漏检和空输出均计入分母。评估时只在预测完成后读取真实车号、计算框 IoU。
 - 课程 A/B 实验在同一套 CCPD 检测权重、416 输入尺寸和 0.25 阈值下运行。A 直接识别原框，B 增加校正与候选选择。`course_compare.py` 对每张图交替运行 A/B，热身后记录单图 CPU 耗时。`show_case.py` 输出真实原图、模型框、原裁片及最终选用裁片的本地结果页。

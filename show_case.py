@@ -34,9 +34,19 @@ def write_case(frame, filename, output, ocr_weights=None, truth=""):
         picture = image_tag(image, title, image_format) if image is not None else ""
         cards += f'<section><h2>{title}</h2>{picture}<p>{html.escape(value)}</p></section>'
     ref = f"　标注号码　{html.escape(truth)}" if truth else ""
-    markup = f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>单图识别结果</title>
-    <style>*{{box-sizing:border-box}}body{{margin:0;background:#f3f6f7;color:#132b36;font:22px "Microsoft YaHei",sans-serif;padding:32px 40px}}header{{display:flex;align-items:baseline;gap:30px;margin-bottom:24px}}h1{{font-size:34px;margin:0}}small{{color:#305f65}}main{{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}}section{{background:white;padding:16px;border-top:4px solid #13786d}}h2{{font-size:21px;margin:0 0 14px}}img{{width:100%;height:305px;object-fit:contain;background:#eff3f3}}p{{font-size:19px;overflow-wrap:anywhere}}</style>
-    <header><h1>单图识别结果</h1><small>YOLOv8n + HyperLPR3{ref}</small></header><main>{cards}</main></html>'''
+    number = result["number"] or ("未读出号码" if result["box"] else "未检出车牌")
+    markup = f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>单图识别结果</title>
+    <style>
+    *{{box-sizing:border-box}} body{{margin:0;background:#f3f6f7;color:#132b36;font:22px "Microsoft YaHei",sans-serif;padding:32px 40px}}
+    header{{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 28px;margin-bottom:24px}} h1{{font-size:30px;margin:0}} strong{{color:#075e54}} small{{color:#305f65}}
+    main{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}} section{{background:white;padding:16px;border-top:4px solid #13786d}}
+    h2{{font-size:21px;margin:0 0 14px}} img{{width:100%;height:305px;object-fit:contain;background:#eff3f3}} p{{font-size:19px;overflow-wrap:anywhere}}
+    @media(max-width:960px){{main{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+    @media(max-width:600px){{body{{padding:16px}} main{{grid-template-columns:1fr}}}}
+    </style>
+    <header><h1>识别结果　<strong>{html.escape(number)}</strong></h1><small>YOLOv8n + HyperLPR3{ref}</small></header>
+    <main>{cards}</main></html>'''
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(markup, encoding="utf-8")
     return result

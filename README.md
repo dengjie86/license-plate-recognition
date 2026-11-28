@@ -8,29 +8,25 @@
 
 ## 从一张图片开始
 
-在项目目录中，用已装好依赖的 Python 3.11 环境运行下面的命令。
+**Windows 10/11 x64 首次使用**：从 GitHub 的 **Code → Download ZIP** 下载并解压项目，双击根目录的 `run_demo.cmd`。启动器会下载项目专用的 Python 3.11、CPU 版 PyTorch、其余依赖和缺少的模型，然后识别随仓样例。首次需要联网，之后复用已安装的环境。Python 和依赖保存在项目的 `.local/demo/` 中。
+
+在 PowerShell 中可以直接运行，也可以指定自己的照片。
+
+```powershell
+.\run_demo.cmd
+.\run_demo.cmd "D:\照片\车辆.jpg"
+```
+
+默认样例的结果是 **皖AC3H07**。打开 `runs/demo/case_001.html` 可查看完整照片、定位框、裁片和读号结果。其他照片的结果页在同一目录。仓库附带 3 张示例，参考车号见[标注清单](examples/manifest.csv)。
+
+**已有 Python 3.11 环境**（例如本机的 `cv311`）可直接运行：
 
 ```powershell
 python demo.py
-```
-
-这会用 CPU 识别随仓蓝牌示例，终端显示 **皖AC3H07** 和车牌框坐标。打开 `runs/demo/case_001.html` 可查看完整车辆照片、定位框、裁片和读号结果。测试自己的照片时，在命令后加上图片路径。
-
-```powershell
 python demo.py "D:\照片\车辆.jpg"
 ```
 
-每张图片的结果页保存在 `runs/demo/<图片名>.html`。首次运行会自动下载缺失的模型，后续可离线测试。仓库附带 3 张示例，参考车号见[标注清单](examples/manifest.csv)。
-
-首次使用时，克隆仓库并安装依赖。本机使用 Miniforge 的 `cv311` 环境。
-
-```powershell
-git clone https://github.com/dengjie86/license-plate-recognition.git
-cd license-plate-recognition
-conda activate cv311
-python -m pip install -r requirements.txt
-python demo.py
-```
+手动配置 Python 环境时，用 `python -m pip install -r requirements.txt` 安装依赖。如果新装的 Windows 在加载 ONNX Runtime 时提示缺少 Visual C++ DLL，请安装 [Microsoft Visual C++ x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。[ONNX Runtime 的 Windows 要求](https://onnxruntime.ai/docs/install/#requirements)
 
 ### 其他课程测试
 
